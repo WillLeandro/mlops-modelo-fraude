@@ -1,0 +1,56 @@
+# FICHA DO MODELO
+# ----------------------------------------------------------------------------------------------------
+# Quem escreve: Time de Modelagem. Quem lê: a plataforma (gate), quem aprova e a auditoria.
+#
+# Mesmo formato da ficha do modelo de inadimplência (mlops-modelo-cdc): a plataforma lê TODAS as fichas
+# do mesmo jeito. É isso que permite um padrão só para vários modelos.
+#
+# O script src/treino.py LÊ esta ficha (a lista de variáveis vem daqui) e ANEXA uma cópia ao registro do modelo
+# no MLflow. Assim a ficha viaja junto com a versão e o gate lê exatamente a ficha daquela versão.
+# ----------------------------------------------------------------------------------------------------
+
+ficha:
+  versao_da_ficha: "1.0"
+  responsavel: "Time de Modelagem"
+  dono_do_negocio: "Prevenção a Fraudes"      # quem usa a resposta e define os cortes (bloquear, revisar)
+
+modelo:
+  nome_registro: modelo_fraude_solicitacao    # nome no MLflow Registry: a plataforma procura por ele
+  tipo: "Regressão logística (scikit-learn) com padronização das variáveis"
+  saida: "p_fraude, probabilidade de a solicitação ser fraude, entre 0 e 1"
+
+negocio:
+  produto: "Solicitações de crédito (fictício)"
+  decisao_apoiada: >
+    Estimar a chance de uma solicitação ser fraude. O modelo NÃO bloqueia nem aprova:
+    a decisão (seguir, mandar para revisão manual ou bloquear) é da regra de Prevenção a Fraudes.
+  definicao_de_evento: "Solicitação confirmada como fraude pela área de Prevenção a Fraudes em até 90 dias (premissa)"
+
+dados:
+  origem: "Base sintética gerada por src/gerar_base.py (sem relação com clientes reais)"
+  alvo: fraude                  # 1 = fraude, 0 = legítima
+  safras_treino: {de: "2025-01", ate: "2025-09"}
+  safras_teste_fora_do_tempo: {de: "2025-10", ate: "2025-12"}   # nunca vistas no treino
+
+# Variáveis do modelo. TODAS precisam existir NA HORA do pedido (nada que só se sabe depois).
+#   sentido_esperado: o que DEVE acontecer com o risco quando a variável SOBE
+#       aumenta -> o risco médio sobe | reduz -> o risco médio cai | nenhum -> não testamos a direção
+#   variacao_teste: quanto somar à variável no teste de bom senso do gate
+features:
+  - {nome: idade,                     descricao: "Idade em anos",                                         sentido_esperado: nenhum,   variacao_teste: 10}
+  - {nome: renda_mil,                 descricao: "Renda mensal informada, em milhares de reais",          sentido_esperado: nenhum,   variacao_teste: 1}
+  - {nome: meses_titular_conta,       descricao: "Meses como titular da conta de energia",                sentido_esperado: reduz,    variacao_teste: 24}
+  - {nome: score_externo,             descricao: "Score de bureau externo, de 0 a 1000",                  sentido_esperado: reduz,    variacao_teste: 100}
+  - {nome: valor_solicitado,          descricao: "Valor solicitado, em reais",                            sentido_esperado: nenhum,   variacao_teste: 500}
+  - {nome: valor_sobre_renda,         descricao: "Valor solicitado dividido pela renda mensal",           sentido_esperado: aumenta,  variacao_teste: 0.5}
+  - {nome: dias_desde_troca_telefone, descricao: "Dias desde a última troca do telefone cadastrado",      sentido_esperado: reduz,    variacao_teste: 90}
+  - {nome: tentativas_24h,            descricao: "Pedidos do mesmo CPF nas últimas 24 horas",             sentido_esperado: aumenta,  variacao_teste: 2}
+  - {nome: dispositivo_novo,          descricao: "1 se o aparelho nunca foi visto para esse CPF",         sentido_esperado: aumenta,  variacao_teste: 1}
+  - {nome: divergencia_endereco,      descricao: "1 se o endereço informado difere do da conta de energia", sentido_esperado: aumenta, variacao_teste: 1}
+  - {nome: solicitacao_madrugada,     descricao: "1 se o pedido foi feito entre 0h e 5h",                 sentido_esperado: aumenta,  variacao_teste: 1}
+
+premissas_e_limitacoes:
+  - "Dados sintéticos: as métricas não dizem nada sobre desempenho real."
+  - "Fraude é rara (~2%): AUC e KS oscilam mais que no modelo de inadimplência; olhar também a calibração."
+  - "A marca de fraude depende da investigação da área de Prevenção a Fraudes, que pode demorar semanas."
+  - "Fraudadores mudam de comportamento: o monitoramento de estabilidade (PSI/CSI) é ainda mais importante aqui."

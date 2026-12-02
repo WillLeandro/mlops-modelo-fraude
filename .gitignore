@@ -1,0 +1,22 @@
+# Ambiente virtual e lixo de execução
+env/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# DADOS não vão para o Git. A base é GERADA por src/gerar_base.py (aqui) ou lida do data lake (produção).
+data/*.csv
+data/*.parquet
+*.csv
+*.parquet
+*.xlsx
+
+# Bancos locais e segredos
+*.db
+mlruns/
+.env
+*.pem
+*.key
+
+# Cópias automáticas do Jupyter / VS Code
+.ipynb_checkpoints/

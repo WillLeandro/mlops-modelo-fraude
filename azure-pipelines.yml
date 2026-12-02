@@ -1,0 +1,48 @@
+# CI do repositório do modelo de FRAUDE (Azure Pipelines).
+# Objetivo: garantir que o código de dados/treino e a ficha continuam válidos ANTES de alguém aprovar o PR.
+# Não treina nem registra no MLflow; só roda os testes unitários, que são rápidos.
+#
+# QUANDO RODA
+#   - a cada push na main (trigger abaixo);
+#   - a cada PR para a main: no Azure Repos isso NÃO se liga aqui no arquivo, e sim na política da branch
+#     main (Repos > Branches > main > Branch policies > Build validation > esta pipeline).
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr: none          # no Azure Repos o PR é validado pela política da branch (ver acima)
+
+pool:
+  vmImage: ubuntu-latest     # máquina da Microsoft; se a Crefaz usar agentes próprios, trocar por "name: <pool>"
+
+variables:
+  PIP_CACHE_DIR: $(Pipeline.Workspace)/.pip
+
+steps:
+  - task: UsePythonVersion@0
+    displayName: Python 3.12
+    inputs:
+      versionSpec: "3.12"
+
+  - task: Cache@2                       # reaproveita downloads do pip entre execuções
+    displayName: Cache do pip
+    inputs:
+      key: 'pip | "$(Agent.OS)" | requirements.txt'
+      restoreKeys: |
+        pip | "$(Agent.OS)"
+      path: $(PIP_CACHE_DIR)
+
+  - script: pip install -r requirements.txt
+    displayName: Instalar dependências
+
+  - script: pytest -q --junitxml=resultado-testes.xml
+    displayName: Testes (ficha, vazamento de futuro, KS, reprodutibilidade, taxa e binárias)
+
+  - task: PublishTestResults@2          # mostra cada teste na aba "Tests" da execução
+    displayName: Publicar resultado dos testes
+    condition: succeededOrFailed()      # publica mesmo quando algum teste falha
+    inputs:
+      testResultsFiles: resultado-testes.xml
+      testRunTitle: Testes do modelo de fraude

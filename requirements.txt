@@ -1,0 +1,11 @@
+# Mesmas versões da plataforma onde importa. O repositório do modelo só precisa do que treina e registra.
+mlflow==3.18.0
+scikit-learn
+pandas
+numpy
+pyyaml
+pytest
+
+# Notebook de exploração (notebooks/): gráficos e o kernel do Jupyter / VS Code
+matplotlib
+ipykernel

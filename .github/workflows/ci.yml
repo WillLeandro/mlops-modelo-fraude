@@ -1,0 +1,21 @@
+# CI do repositório do modelo de FRAUDE: roda a cada push e a cada pull request.
+# Objetivo: garantir que o código de dados/treino e a ficha continuam válidos ANTES de alguém aprovar o PR.
+# Não treina nem registra no MLflow; só roda os testes unitários, que são rápidos.
+name: ci-modelo-fraude
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # baixa o código do repositório na máquina do GitHub
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip                       # reaproveita downloads entre execuções
+      - run: pip install -r requirements.txt
+      - run: pytest -q                     # ficha, vazamento de futuro, KS, reprodutibilidade, taxa e binárias
