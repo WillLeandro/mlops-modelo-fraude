@@ -1,0 +1,21 @@
+# CONFIGURAÇÃO DO GATE: Fraude na solicitação (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Mesmo gate (gate/test_gate_modelo.py) do CDC, com a régua DESTE modelo.
+# Quem manda: PLATAFORMA + PREVENÇÃO A FRAUDES (não o time de modelagem).
+#
+# Valores PROPOSTOS no notebook do modelo (mlops-modelo-fraude), a confirmar com Prevenção a Fraudes:
+#   - fraude é rara (~2%), então o nível importa MUITO: um modelo que prevê 4% quando o real é 2% dobra a fila
+#     de revisão. Por isso a tolerância de calibração é mais apertada que a do CDC (1 p.p. contra 2 p.p.).
+# ----------------------------------------------------------------------------------------------------
+gate:
+  versao: "1.0.0"
+
+desempenho:
+  auc_minimo: 0.70
+  ks_minimo: 0.30
+  diferenca_max_taxa_mau: 0.01      # |taxa de fraude prevista - observada| no teste (nome mantido por padrão)
+  tolerancia_auc_vs_champion: 0.01
+  diferenca_max_auc_treino_oot: 0.05   # AUC no treino menos AUC fora do tempo: acima disso, o modelo "decorou"
+
+base_teste:
+  safra_minima: "2025-10"

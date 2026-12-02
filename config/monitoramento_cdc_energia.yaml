@@ -1,0 +1,59 @@
+# CONFIGURAÇÃO DO MONITORAMENTO: CDC Energia (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Dono: Plataforma + Políticas (os limites de alerta são decisão de risco, não do time de modelagem).
+# O monitor compara a carteira ATUAL (decisões gravadas pela API) com a REFERÊNCIA (carteira em que o modelo
+# foi construído) e transforma as diferenças em status: ok / atencao / acao.
+# ----------------------------------------------------------------------------------------------------
+monitoramento:
+  versao: "1.0.0"
+
+# Mínimo de decisões para o monitor "opinar". Com poucos clientes, o PSI oscila por acaso e geraria falso alarme.
+minimo_decisoes: 100
+
+# PSI (Population Stability Index): mede o quanto uma distribuição mudou em relação à referência.
+#   < psi_atencao  -> estável      | entre os dois -> atenção (olhar)      | >= psi_acao -> ação (investigar)
+# Os valores 0,10 e 0,25 são a convenção mais usada no mercado de crédito.
+psi:
+  psi_atencao: 0.10
+  psi_acao: 0.25
+  faixas: 10                         # em quantas faixas (decis) dividimos a variável
+
+# Indicadores de negócio: variação RELATIVA máxima aceita em relação à referência.
+negocio:
+  variacao_atencao: 0.10             # 10% de diferença -> atenção
+  variacao_acao: 0.20                # 20% -> ação
+
+# Quais status disparam um ALERTA (registro em alertas.log e, se configurado, aviso por webhook).
+alertas:
+  niveis_que_alertam: [acao]         # coloque [atencao, acao] para ser avisado também nos amarelos
+
+# FASE B: desempenho REAL (exige o desfecho: quem virou inadimplente). Compara cada métrica com o valor esperado,
+# medido fora do tempo no treino daquela versão (métricas *_oot no MLflow).
+#
+# QUAIS MÉTRICAS valem é decisão do PRODUTO. Cada item abaixo precisa existir no catálogo de src/desempenho_real.py
+# (hoje: auc, ks, brier). "piora" é sempre o quanto o modelo ficou PIOR que o esperado, seja qual for a métrica
+# (queda no AUC/KS, aumento no Brier).
+desempenho_real:
+  minimo_desfechos: 500              # abaixo disso as métricas oscilam demais (com ~40 maus, +/-0,05 só por acaso)
+  metricas:
+    - nome: auc
+      piora_atencao: 0.05            # AUC real abaixo do esperado em 0,05 -> atenção
+      piora_acao: 0.10               # abaixo em 0,10 -> ação
+    # Exemplos para ligar quando o produto pedir (o KS oscila mais que o AUC, então os limites são maiores):
+    # - nome: ks
+    #   piora_atencao: 0.08
+    #   piora_acao: 0.15
+    # - nome: brier
+    #   piora_atencao: 0.01
+    #   piora_acao: 0.02
+
+# RETREINO: quando o monitoramento pede um novo treino. O treino é AUTOMÁTICO, a promoção NUNCA é:
+# a versão nova nasce como CANDIDATA e só vira champion com aprovador nomeado (scripts/promover.py).
+retreino:
+  ativo: true
+  gatilhos:
+    desempenho_real_em: [acao]       # status geral da fase B que dispara o treino ([atencao, acao] = mais sensível)
+    idade_maxima_dias: 180           # rede de segurança: retreina mesmo sem alerta se o champion for velho
+    # PSI/CSI NÃO disparam treino: carteira mudou não prova que o modelo errou. Eles só geram alerta.
+  intervalo_minimo_dias: 0          # nunca retreina de novo antes disso (evita enchentes de candidatas)
+  uma_candidata_pendente_por_vez: true   # se já há candidata aprovada no gate esperando decisão humana, não treina outra

@@ -1,0 +1,51 @@
+# POLÍTICA DE CRÉDITO: CDC Energia (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Quem manda neste arquivo: a área de POLÍTICAS. O modelo só diz "a chance de inadimplência é X%".
+# Aqui se decide o que fazer com isso: aprovar, mandar para análise ou negar, e quanto liberar de limite.
+#
+# Por que está num arquivo separado do código?
+#   - Políticas pode propor mudança sem mexer em Python: edita o YAML e abre um pull request.
+#   - Cada mudança vira uma nova VERSÃO (veja `politica.versao`), com histórico no Git e rollback fácil.
+#   - O mesmo arquivo vale para a API online e para simulações em lote.
+# ----------------------------------------------------------------------------------------------------
+
+politica:
+  nome: cdc_energia
+  versao: "1.1.0"          # sobe a cada mudança: patch (1.0.1) = ajuste pequeno, minor (1.1.0) = mudança de corte/regra
+
+# Qual modelo alimenta esta política. "champion" é um APELIDO (alias) no MLflow: aponta para a versão do
+# modelo aprovada pelo gate. Trocar o modelo não exige mexer aqui: o alias passa a apontar para a nova versão.
+modelo:
+  nome: modelo_score_cdc_energia
+  alias: champion
+
+# Cortes sobre p_mau (probabilidade de inadimplência), a decisão de RISCO:
+#   p_mau <= aprovar_ate                  -> aprovado
+#   aprovar_ate < p_mau <= analisar_ate   -> análise manual
+#   p_mau > analisar_ate                  -> negado por score
+cortes:
+  aprovar_ate: 0.08
+  analisar_ate: 0.12
+
+# Regras eliminatórias: valem ANTES do score. A primeira que bater nega, mesmo com score ótimo.
+# Servem para riscos que a política não aceita de forma alguma, independente do modelo.
+regras_eliminatorias:
+  - nome: atrasos_fatura_recentes
+    campo: atrasos_fatura_12m
+    operador: ">="
+    valor: 4
+  - nome: parcela_pesada_na_renda
+    campo: parcela_sobre_renda
+    operador: ">"
+    valor: 0.20
+
+# Limite liberado: só para quem foi aprovado. Nunca passa do valor solicitado nem do teto do produto.
+# Cada faixa diz: "para quem tem p_mau até X, o limite máximo é (múltiplo) x a renda mensal".
+# A primeira faixa que cobre o cliente vale; por isso as faixas ficam em ordem crescente.
+limite:
+  teto_produto: 4000
+  faixas:
+    - ate_p_mau: 0.03
+      multiplo_renda: 1.0
+    - ate_p_mau: 0.06
+      multiplo_renda: 0.6

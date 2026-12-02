@@ -1,22 +1,36 @@
-# Ambiente virtual e lixo de execução
+# Ambiente virtual: cada pessoa cria o seu a partir do requirements.txt. Nunca vai para o Git.
 env/
 .venv/
+
+# Lixo de execução do Python e do pytest
 __pycache__/
 .pytest_cache/
 
-# DADOS não vão para o Git. A base é GERADA por src/gerar_base.py (aqui) ou lida do data lake (produção).
-data/*.csv
-data/*.parquet
+# Servidor MLflow e bancos locais: são DADOS, não código. O histórico dos modelos mora no MLflow, não no Git.
+mlflow.db
+mlartifacts/
+mlruns/
+*.db
+
+# Dados: arquivos de base não são versionados no Git (em produção seriam dados reais e sigilosos)
 *.csv
 *.parquet
 *.xlsx
 
-# Bancos locais e segredos
-*.db
-mlruns/
+# Relatórios gerados e segredos
+relatorio_monitoramento_*.html
 .env
 *.pem
 *.key
 
-# Cópias automáticas do Jupyter / VS Code
-.ipynb_checkpoints/
+alertas.log
+.dagster/
+dagster_home/
+tmp*/
+
+relatorios/
+alertas.log
+.dagster/
+dagster_home/
+tmp*/
+.tmp_dagster*/

@@ -1,0 +1,53 @@
+# CATÁLOGO DE MODELOS DA PLATAFORMA
+# ----------------------------------------------------------------------------------------------------
+# Quem manda neste arquivo: PLATAFORMA. Uma entrada por modelo que a plataforma governa.
+#
+# Cada modelo resolve um problema de negócio diferente e por isso tem os SEUS arquivos:
+#   - política      (o que fazer com o score: aprovar/negar, seguir/bloquear...)  -> área dona do negócio
+#   - gate          (a régua mínima para virar champion)                           -> plataforma + dono do negócio
+#   - monitoramento (limites de PSI/CSI e de negócio)                              -> plataforma + dono do negócio
+#   - API própria   (uma porta por modelo: um problema não derruba o outro)
+#
+# O CÓDIGO é um só para todos (gate, promover, rollback, monitoramento, tela). Modelo novo = nova entrada aqui
+# + os três YAMLs dele. Não precisa copiar script nenhum.
+#
+# O nome do modelo no MLflow e o alias (champion) ficam na POLÍTICA de cada modelo, num lugar só.
+# Os caminhos são relativos à raiz deste repositório.
+# ----------------------------------------------------------------------------------------------------
+
+padrao: cdc_energia          # modelo que abre primeiro na tela e que os scripts usam quando ninguém diz qual
+
+modelos:
+  cdc_energia:
+    titulo: "CDC Energia · inadimplência"
+    problema: "Chance de o cliente não pagar o crédito cobrado na conta de energia"
+    dono_do_negocio: "Crédito / Políticas"
+    politica: config/politica_cdc_energia.yaml
+    gate: config/gate_cdc_energia.yaml
+    monitoramento: config/monitoramento_cdc_energia.yaml
+    base_csv: ../mlops-modelo-cdc/data/base_cdc_energia.csv      # base sintética (em produção: data lake)
+    alvo: inadimplente                          # coluna do evento na base (a ficha de cada versão também diz)
+    api_url: http://127.0.0.1:8000
+    textos:                                     # como a tela fala deste modelo
+      risco: "Probabilidade de mau"
+      evento: "inadimplência"
+      taxa_positiva: "Taxa de aprovação"
+      positivos: "aprovados"
+      publico_ruim: "público em crise"
+
+  fraude_solicitacao:
+    titulo: "Fraude na solicitação"
+    problema: "Chance de a solicitação de crédito ser uma fraude (identidade falsa, conta tomada)"
+    dono_do_negocio: "Prevenção a Fraudes"
+    politica: config/politica_fraude_solicitacao.yaml
+    gate: config/gate_fraude_solicitacao.yaml
+    monitoramento: config/monitoramento_fraude_solicitacao.yaml
+    base_csv: ../mlops-modelo-fraude/data/base_fraude.csv
+    alvo: fraude
+    api_url: http://127.0.0.1:8001
+    textos:
+      risco: "Chance de fraude"
+      evento: "fraude"
+      taxa_positiva: "Taxa que seguiu"
+      positivos: "que seguiram"
+      publico_ruim: "ataque de fraude"

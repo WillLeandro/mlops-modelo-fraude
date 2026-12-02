@@ -1,0 +1,45 @@
+# POLÍTICA DE FRAUDE: Fraude na solicitação de crédito (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Quem manda neste arquivo: PREVENÇÃO A FRAUDES. O modelo só diz "a chance de ser fraude é X%".
+# Aqui se decide o que fazer com isso: deixar SEGUIR para a análise de crédito, mandar para REVISÃO manual
+# (ligação, selfie, documento) ou BLOQUEAR.
+#
+# Mesmo motor (src/politica.py) e mesmo formato da política do CDC. As diferenças:
+#   - `rotulos`: os nomes das decisões deste produto (seguir / revisar / bloquear);
+#   - sem seção `limite`: modelo de fraude não decide quanto liberar (isso é do modelo de crédito, depois).
+#
+# OS CORTES ABAIXO SÃO UMA PROPOSTA para a demo, calculados na base sintética (safras de teste):
+#   seguir ~88% das solicitações | revisar ~10% | bloquear ~2%. Juntos, revisar + bloquear pegam ~40% das fraudes.
+# Na vida real, Prevenção a Fraudes escolhe os cortes pela capacidade do time de revisão e pelo prejuízo aceito.
+# ----------------------------------------------------------------------------------------------------
+
+politica:
+  nome: fraude_solicitacao
+  versao: "1.0.0"
+
+modelo:
+  nome: modelo_fraude_solicitacao
+  alias: champion
+
+# Nomes das decisões. O motor trabalha com quatro "posições" fixas e este bloco dá o nome de cada uma:
+#   aprovado (score baixo) | analise (faixa do meio) | negado_score (score alto) | negado_regra (regra eliminatória)
+rotulos:
+  aprovado: seguir
+  analise: revisar
+  negado_score: bloquear
+  negado_regra: bloquear_regra
+
+# Cortes sobre a probabilidade de fraude (a API grava essa probabilidade na coluna p_mau, "evento ruim"):
+#   p <= aprovar_ate                 -> seguir (vai para a análise de crédito normal)
+#   aprovar_ate < p <= analisar_ate  -> revisar (time de Prevenção a Fraudes confere)
+#   p > analisar_ate                 -> bloquear
+cortes:
+  aprovar_ate: 0.04
+  analisar_ate: 0.10
+
+# Regras eliminatórias: valem ANTES do score. A primeira que bater bloqueia, mesmo com score baixo.
+regras_eliminatorias:
+  - nome: muitas_tentativas_24h        # 3 ou mais pedidos do mesmo CPF em 24 h: padrão clássico de teste de fraude
+    campo: tentativas_24h
+    operador: ">="
+    valor: 3

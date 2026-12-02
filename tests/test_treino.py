@@ -11,7 +11,10 @@ import numpy as np
 import pandas as pd
 
 from gerar_base import gerar_base
-from treino import calcular_ks, carregar_ficha, dividir_fora_do_tempo
+import pytest
+
+from treino import (calcular_ks, carregar_ficha, carregar_variantes, dividir_fora_do_tempo, ficha_da_variante,
+                    montar_modelo)
 
 
 def test_ficha_tem_o_necessario():
@@ -74,3 +77,24 @@ def test_variaveis_binarias_sao_zero_ou_um():
     base = gerar_base(n=2000)
     for col in ("dispositivo_novo", "divergencia_endereco", "solicitacao_madrugada"):
         assert set(base[col].unique()) <= {0, 1}, f"{col} tem valores fora de 0/1"
+
+
+# ---------------------------------------------------------------- variantes (experimentos)
+@pytest.mark.parametrize("nome", list(carregar_variantes()))
+def test_cada_variante_treina_e_respeita_a_ficha(nome):
+    """Toda variante: só usa variáveis da ficha, mantém tentativas_24h (a política de fraude tem uma regra com ela)
+    e treina de verdade numa amostra pequena, devolvendo probabilidades válidas."""
+    var = carregar_variantes()[nome]
+    ficha = ficha_da_variante(carregar_ficha(), var)
+    features = [f["nome"] for f in ficha["features"]]
+    assert len(features) >= 2
+    assert "tentativas_24h" in features, "a política de fraude usa tentativas_24h: a variante não pode tirá-la"
+    base = gerar_base(n=3000)
+    modelo = montar_modelo(var).fit(base[features].astype("float64"), base["fraude"])
+    p = modelo.predict_proba(base[features].astype("float64"))[:, 1]
+    assert ((p >= 0) & (p <= 1)).all()
+
+
+def test_variante_com_variavel_inexistente_e_recusada():
+    with pytest.raises(AssertionError):
+        ficha_da_variante(carregar_ficha(), {"algoritmo": "logit", "remover": ["variavel_que_nao_existe"]})

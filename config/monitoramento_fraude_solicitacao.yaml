@@ -1,0 +1,33 @@
+# CONFIGURAÇÃO DO MONITORAMENTO: Fraude na solicitação (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Mesmo monitor (src/monitoramento.py) do CDC, com os limites DESTE modelo.
+# Fraudadores mudam de tática rápido, então a estabilidade (PSI/CSI) pesa mais aqui: alertamos já no amarelo.
+# ----------------------------------------------------------------------------------------------------
+monitoramento:
+  versao: "1.0.0"
+
+minimo_decisoes: 100
+
+psi:
+  psi_atencao: 0.10
+  psi_acao: 0.25
+  faixas: 10
+
+# Indicadores de negócio (taxa que seguiu, chance média de fraude de quem seguiu).
+negocio:
+  variacao_atencao: 0.10
+  variacao_acao: 0.20
+
+alertas:
+  niveis_que_alertam: [atencao, acao]   # mais sensível que o CDC: um ataque de fraude começa pequeno
+
+# Desempenho real: a marca de fraude chega depois da investigação (semanas). Mesma lógica do CDC.
+desempenho_real:
+  minimo_desfechos: 2000             # fraude é rara: precisa de mais casos para ter ~40 fraudes e medir o AUC
+  metricas:
+    - nome: auc
+      piora_atencao: 0.05
+      piora_acao: 0.10
+
+retreino:
+  ativo: false                       # ligar quando houver rotina de retreino para este modelo

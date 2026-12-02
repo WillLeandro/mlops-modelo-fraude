@@ -1,0 +1,46 @@
+# VARIANTES DO MODELO DE FRAUDE (experimentos do Time de Modelagem)
+# ----------------------------------------------------------------------------------------------------
+# Cada variante é uma HIPÓTESE que o time quer testar. Todas usam a mesma base, o mesmo corte no tempo e a mesma
+# ficha. Muda só o que está escrito aqui: algoritmo, hiperparâmetros ou quais variáveis entram.
+#
+# Cada execução de `python src/treino.py --variante <nome>` registra UMA nova versão de modelo_fraude_solicitacao no
+# MLflow, com a variante gravada nas tags e nos parâmetros. Quem decide se alguma vira champion é o Gate da
+# plataforma + uma pessoa. O time de modelagem NUNCA promove.
+#
+#   algoritmo: logit (regressão logística padronizada) | gradient_boosting (árvores em sequência)
+#   remover:   variáveis da ficha que ficam de fora
+#   manter:    alternativa a "remover": SÓ estas variáveis entram
+#
+# A ficha anexada a cada versão já sai com a lista de variáveis daquela variante (o Gate julga cada versão pela
+# ficha dela). As variáveis usadas por regra da política (tentativas_24h) não podem sair: o Gate reprova.
+# ----------------------------------------------------------------------------------------------------
+
+variantes:
+  base:
+    descricao: "Regressão logística com as 11 variáveis da ficha (a primeira versão)"
+    algoritmo: logit
+    C: 1.0
+
+  logit_regularizado:
+    descricao: "Mesma regressão, com regularização mais forte (C=0,05): coeficientes menores, mais estável"
+    algoritmo: logit
+    C: 0.05
+
+  sem_troca_telefone:
+    descricao: "Sem 'dias desde a troca do telefone': quanto perdemos se o fornecedor desse dado sair?"
+    algoritmo: logit
+    C: 1.0
+    remover: [dias_desde_troca_telefone]
+
+  so_sinais_do_pedido:
+    descricao: "Só sinais do pedido e do aparelho, sem renda, bureau e cadastro: um modelo mais barato de rodar"
+    algoritmo: logit
+    C: 1.0
+    manter: [tentativas_24h, dispositivo_novo, divergencia_endereco, solicitacao_madrugada, dias_desde_troca_telefone]
+
+  gradient_boosting:
+    descricao: "Árvores (gradient boosting): captura interações, mas tende a decorar o treino"
+    algoritmo: gradient_boosting
+    n_estimators: 100
+    max_depth: 3
+    learning_rate: 0.1

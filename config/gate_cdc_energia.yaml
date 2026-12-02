@@ -1,0 +1,20 @@
+# CONFIGURAÇÃO DO GATE: CDC Energia (fictício)
+# ----------------------------------------------------------------------------------------------------
+# Quem manda neste arquivo: PLATAFORMA + POLÍTICAS (não o time de modelagem).
+# Motivo: quem desenvolve o modelo não pode definir sozinho a régua que o aprova. É o mesmo princípio de
+# "quem escreve o código não é quem aprova o pull request".
+#
+# O que NÃO está aqui: a lista de variáveis e o sentido esperado de cada uma. Isso vem da FICHA DO MODELO,
+# anexada pelo time de modelagem à própria versão registrada. O gate lê a ficha daquela versão exata.
+# ----------------------------------------------------------------------------------------------------
+gate:
+  versao: "1.0.0"
+
+desempenho:
+  auc_minimo: 0.68                  # poder de separação mínimo, medido fora do tempo
+  ks_minimo: 0.28
+  diferenca_max_taxa_mau: 0.02      # calibração: |taxa prevista - taxa observada| no teste
+  tolerancia_auc_vs_champion: 0.01  # candidato pode ser até 0,01 pior que o champion atual (ruído de amostra)
+
+base_teste:
+  safra_minima: "2025-10"           # só as safras fora do tempo entram na avaliação do gate

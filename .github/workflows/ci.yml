@@ -1,7 +1,7 @@
-# CI do repositório do modelo de FRAUDE: roda a cada push e a cada pull request.
-# Objetivo: garantir que o código de dados/treino e a ficha continuam válidos ANTES de alguém aprovar o PR.
-# Não treina nem registra no MLflow; só roda os testes unitários, que são rápidos.
-name: ci-modelo-fraude
+# CI do repositório da PLATAFORMA: valida a política e o código da plataforma a cada push e PR.
+# Só roda a pasta tests/ (pytest.ini). O gate (pasta gate/) NÃO roda aqui: ele precisa de um modelo
+# candidato e do servidor MLflow, e é acionado no momento da promoção.
+name: ci-plataforma
 
 on:
   push:
@@ -12,10 +12,10 @@ jobs:
   testes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4          # baixa o código do repositório na máquina do GitHub
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip                       # reaproveita downloads entre execuções
+          cache: pip
       - run: pip install -r requirements.txt
-      - run: pytest -q                     # ficha, vazamento de futuro, KS, reprodutibilidade, taxa e binárias
+      - run: pytest -q                     # testes da política (e, nas próximas etapas, da API e do monitoramento)

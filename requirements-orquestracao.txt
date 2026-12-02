@@ -1,0 +1,4 @@
+# Dependências SÓ da orquestração. Separadas de requirements.txt de propósito: o CI e a API não precisam
+# do Dagster (que é pesado), então não pagam o custo de instalá-lo.
+dagster==1.13.31
+dagster-webserver==1.13.31
