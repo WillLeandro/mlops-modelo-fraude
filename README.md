@@ -74,7 +74,7 @@ tags e nos parâmetros. A comparação fica na plataforma (aba Modelos, com o mo
 
 ```powershell
 python src\treino.py --todas-variantes --sem-mlflow   # compara no terminal, sem registrar
-python src\treino.py --todas-variantes                # registra as 4 variantes (v2, v3, v4, v5...)
+python src\treino.py --todas-variantes                # registra todas as variantes (menos a base)
 python src\treino.py --variante gradient_boosting     # só uma
 ```
 
@@ -85,6 +85,7 @@ python src\treino.py --variante gradient_boosting     # só uma
 | `sem_troca_telefone` | quanto perdemos se o fornecedor do dado de telefone sair? | 0,730 | 0,006 |
 | `so_sinais_do_pedido` | dá para ter um modelo só com sinais do aparelho, sem bureau? | 0,705 | 0,037 |
 | `gradient_boosting` | árvores pegam interações que a regressão não pega? | 0,760 | **0,097** |
+| `enxuto` | dá para tirar idade, renda e valor sem perder? (menos dados pessoais) | 0,750 | 0,011 |
 
 Registrar **não** é promover: o Gate da plataforma julga cada versão. A ficha anexada a cada versão já sai com
 as variáveis daquela variante, e nenhuma variante pode tirar `tentativas_24h`, que a política usa numa regra.
